@@ -182,7 +182,8 @@ To make it faster:
 - **Use a smaller context** with `--num-ctx 4096`. The chat trims old results to fit.
 - **Keep the model loaded.** Ollama unloads idle models. Set the `OLLAMA_KEEP_ALIVE` environment variable (for example `30m`) before starting Ollama.
 - **Ask for one thing at a time**, naming the objects you mean.
-- **Allow more time** with `--timeout 1200` if replies take longer than ten minutes.
+- **Watch it work.** Replies appear as they are generated.
+- **Allow more time** with `--timeout 1200` if the first words take longer than ten minutes.
 
 ## ⚙️ Options
 
@@ -198,7 +199,8 @@ To make it faster:
 | `--num-ctx N` | `chat` | Context length (default 8192). For LM Studio, match the app's setting |
 | `--think` / `--no-think` | `chat` | Ollama thinking mode |
 | `--max-steps N` | `chat` | Model steps allowed per request (default 12) |
-| `--timeout SECONDS` | `chat` | Wait per model reply (default 600) |
+| `--timeout SECONDS` | `chat` | Longest silence from the model server (default 600) |
+| `--no-stream` | `chat` | Wait for whole replies instead of showing text as it arrives |
 | `--prompt TEXT` | `chat` | Run one request and exit |
 | `--yes` | `chat` | Approve every change without asking |
 
@@ -246,7 +248,6 @@ To work on the Unity package, use **Package Manager → ＋ → Install package 
 ## 🗺️ Roadmap
 
 - [ ] Test LM Studio, and the Unity package on macOS and Linux
-- [ ] Stream replies in the chat
 - [ ] Scene screenshots for vision models
 - [ ] Create prefabs and edit materials
 - [ ] Publish to PyPI
