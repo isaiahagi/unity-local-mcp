@@ -90,7 +90,7 @@ def test_ollama_tool_round_trip(model_server, unity):
     assert path == "/api/chat"
     assert first["options"] == {"num_ctx": 4096}
     assert "think" not in first
-    assert len(first["tools"]) == 17
+    assert len(first["tools"]) == 18
     assert received[1][1]["messages"][-1] == {
         "role": "tool",
         "tool_name": "create_object",

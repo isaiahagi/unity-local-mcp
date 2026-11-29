@@ -189,3 +189,14 @@ def test_package_versions_agree():
     from unity_local_mcp import __version__
 
     assert package["version"] == __version__
+
+
+def test_create_prefab_sends_its_arguments(unity):
+    fake = unity()
+
+    is_error, _ = call(create_server(), "create_prefab", {"target": "Enemy", "path": "Assets/Prefabs/Enemy.prefab"})
+
+    assert not is_error
+    assert fake.requests == [
+        ("create_prefab", {"target": "Enemy", "path": "Assets/Prefabs/Enemy.prefab", "overwrite": False})
+    ]
