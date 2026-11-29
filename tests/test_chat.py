@@ -346,6 +346,19 @@ def test_streamed_answer_is_shown_once(model_server, unity):
     assert "Checking." not in lines
 
 
+@pytest.mark.parametrize("flags", [[], ["--no-stream"]])
+def test_command_line_prints_the_answer_once(model_server, capsys, flags):
+    body = piece("All done.")
+    reply = {**body, "done": True} if flags else ndjson(body, {"done": True})
+    url, received = model_server([reply])
+
+    code = main(["chat", "--model", "m", "--url", url, "--prompt", "hi", *flags])
+
+    assert code == 0
+    assert received[0][1]["stream"] is not bool(flags)
+    assert capsys.readouterr().out.count("All done.") == 1
+
+
 NO_TOOLS = {"capabilities": ["completion", "vision"]}
 
 
