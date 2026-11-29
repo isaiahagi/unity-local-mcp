@@ -81,6 +81,10 @@ class Provider:
     def list_models(self, timeout: float = 10.0) -> list[str]:
         raise NotImplementedError
 
+    def supports_tools(self, model: str, timeout: float = 10.0) -> bool | None:
+        """Whether the model can call tools, or None when the server cannot say."""
+        return None
+
     def chat(self, model: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Reply:
         raise NotImplementedError
 
@@ -100,6 +104,14 @@ class OllamaProvider(Provider):
     def list_models(self, timeout: float = 10.0) -> list[str]:
         data = self._request("/api/tags", timeout=timeout)
         return [m["name"] for m in data.get("models", [])]
+
+    def supports_tools(self, model: str, timeout: float = 10.0) -> bool | None:
+        try:
+            data = self._request("/api/show", {"model": model}, timeout=timeout)
+        except ProviderError:
+            return None  # the chat request will report what is wrong
+        capabilities = data.get("capabilities")
+        return None if capabilities is None else "tools" in capabilities
 
     def chat(self, model: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Reply:
         payload: dict[str, Any] = {

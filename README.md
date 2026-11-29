@@ -100,7 +100,7 @@ you> Create a red cube named Player at position 0,1,0 and then add a Rigidbody t
      ok: {"added":"Rigidbody","to":"Player"}
 ```
 
-Leave out `--model` to pick from your installed models. Type `/reset` to clear the conversation and `/exit` to quit.
+Leave out `--model` to pick from your installed models that can call tools. Type `/reset` to clear the conversation and `/exit` to quit.
 
 </details>
 
@@ -223,7 +223,8 @@ The server also reads `UNITY_MCP_TOOLSETS`, `UNITY_MCP_READ_ONLY` and `UNITY_MCP
 | `Unity is busy` or `not answering` | Close any open Unity dialog, and wait for imports or compiling to finish |
 | The Unity window is missing | Fix compile errors in the Console, and check the package appears in Package Manager |
 | `Cannot reach Ollama` | Start the Ollama app or run `ollama serve` |
-| The model describes steps but changes nothing | Use a model that supports tool calling, and name the objects you mean |
+| `cannot call tools` | Pick another model. `doctor` lists which of your Ollama models can |
+| The model describes steps but changes nothing | Name the objects you mean, or try a larger model |
 | The model forgets what you asked | Raise `--num-ctx`, or `/reset` between tasks |
 | LM Studio cannot start the server | Replace `uvx` with its full path (`where uvx` on Windows, `which uvx` elsewhere) |
 
