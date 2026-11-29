@@ -193,17 +193,34 @@ class Approver:
         return answer in ("y", "yes")
 
 
+def split_by_tool_support(provider: Provider, models: list[str]) -> tuple[list[str], list[str]]:
+    """Models that may call tools, and models that definitely cannot."""
+    without = [name for name in models if provider.supports_tools(name) is False]
+    return [name for name in models if name not in without], without
+
+
 def choose_model(provider: Provider, requested: str | None, read: Callable[[str], str] = input) -> str:
     if requested:
+        if provider.supports_tools(requested) is False:
+            capable, _ = split_by_tool_support(provider, provider.list_models())
+            hint = f" Try one of: {', '.join(capable)}." if capable else ""
+            raise ProviderError(f"{requested} cannot call tools, so it cannot control Unity.{hint}")
         return requested
-    models = provider.list_models()
-    if not models:
+    installed = provider.list_models()
+    if not installed:
         raise ProviderError(f"{provider.name} has no models. Download one first.")
+    models, without = split_by_tool_support(provider, installed)
+    if not models:
+        raise ProviderError(
+            f"None of your {provider.name} models can call tools. Download one that can, such as qwen3:4b-instruct."
+        )
     if len(models) == 1:
         return models[0]
     print(f"{provider.name} models:")
     for number, name in enumerate(models, 1):
         print(f"  {number}. {name}")
+    if without:
+        print(f"  (not shown, no tool support: {', '.join(without)})")
     try:
         answer = read("Pick a number: ").strip()
         index = int(answer) - 1

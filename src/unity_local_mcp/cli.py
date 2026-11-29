@@ -89,6 +89,8 @@ def mcp_config() -> dict:
 
 
 def doctor(project: str | None) -> int:
+    from .chat import split_by_tool_support
+
     unity_ok = False
     try:
         state = UnityBridge(project, wait=3.0).call("get_editor_state", read_only=True)
@@ -102,11 +104,18 @@ def doctor(project: str | None) -> int:
         provider = provider_type(api_key=api_key)
         try:
             models = provider.list_models(timeout=3.0)
-            listed = ", ".join(models[:8]) + (" ..." if len(models) > 8 else "")
-            print(f"{provider.name:<10} ok    {len(models)} model(s): {listed or 'none downloaded'}")
         except ProviderError as error:
             print(f"{provider.name:<10} --    {error}")
+            continue
+        capable, without = split_by_tool_support(provider, models)
+        print(f"{provider.name:<10} ok    {len(capable)} model(s) to use: {_listed(capable) or 'none'}")
+        if without:
+            print(f"{'':<16}no tool support: {_listed(without)}")
     return 0 if unity_ok else 1
+
+
+def _listed(names: list[str]) -> str:
+    return ", ".join(names[:8]) + (" ..." if len(names) > 8 else "")
 
 
 def main(argv: list[str] | None = None) -> int:

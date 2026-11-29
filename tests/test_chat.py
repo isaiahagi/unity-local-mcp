@@ -7,6 +7,7 @@ import pytest
 from mcp.client import Client
 
 from unity_local_mcp.chat import DECLINED, Approver, Session, choose_model, context_limits, trim_history
+from unity_local_mcp.cli import main
 from unity_local_mcp.providers import LMStudioProvider, OllamaProvider, ProviderError, ToolCall
 from unity_local_mcp.server import create_server
 
@@ -16,9 +17,10 @@ def model_server():
     """An HTTP server that answers each POST with the next scripted reply."""
     started = []
 
-    def start(replies, models=None):
+    def start(replies, models=None, capabilities=None):
         received = []
         queue = list(replies)
+        capable = {"capabilities": ["completion", "tools"]}
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -37,7 +39,11 @@ def model_server():
 
             def do_POST(self):
                 length = int(self.headers["Content-Length"])
-                received.append((self.path, json.loads(self.rfile.read(length)), dict(self.headers)))
+                body = json.loads(self.rfile.read(length))
+                if self.path == "/api/show":
+                    self.send((capabilities or {}).get(body["model"], capable))
+                    return
+                received.append((self.path, body, dict(self.headers)))
                 if queue:
                     self.send(queue.pop(0))
                 else:
@@ -184,6 +190,58 @@ def test_choose_model_asks_when_there_are_several(model_server):
     for bad in ("0", "9", "x"):
         with pytest.raises(ProviderError, match="No model selected"):
             choose_model(OllamaProvider(url), None, read=lambda prompt, answer=bad: answer)
+
+
+NO_TOOLS = {"capabilities": ["completion", "vision"]}
+
+
+def test_ollama_tool_support(model_server):
+    url, _ = model_server([], capabilities={"plain": NO_TOOLS, "old-server": {}})
+    provider = OllamaProvider(url)
+
+    assert provider.supports_tools("qwen") is True
+    assert provider.supports_tools("plain") is False
+    assert provider.supports_tools("old-server") is None
+    assert LMStudioProvider(url).supports_tools("anything") is None
+    assert OllamaProvider("http://127.0.0.1:1").supports_tools("x", timeout=5) is None
+
+
+def test_picker_hides_models_without_tool_support(model_server, capsys):
+    models = {"models": [{"name": "plain"}, {"name": "a"}, {"name": "b"}]}
+    url, _ = model_server([], models=models, capabilities={"plain": NO_TOOLS})
+
+    assert choose_model(OllamaProvider(url), None, read=lambda prompt: "1") == "a"
+    shown = capsys.readouterr().out
+    assert "1. a" in shown
+    assert "not shown, no tool support: plain" in shown
+
+
+def test_requested_model_without_tools_is_explained(model_server):
+    models = {"models": [{"name": "plain"}, {"name": "qwen"}]}
+    url, _ = model_server([], models=models, capabilities={"plain": NO_TOOLS})
+
+    with pytest.raises(ProviderError, match="plain cannot call tools.*Try one of: qwen"):
+        choose_model(OllamaProvider(url), "plain")
+
+
+def test_no_capable_model_says_what_to_download(model_server):
+    url, _ = model_server([], models={"models": [{"name": "plain"}]}, capabilities={"plain": NO_TOOLS})
+
+    with pytest.raises(ProviderError, match="None of your Ollama models can call tools"):
+        choose_model(OllamaProvider(url), None)
+
+
+def test_doctor_separates_models_without_tools(model_server, monkeypatch, capsys):
+    models = {"models": [{"name": "plain"}, {"name": "qwen"}]}
+    url, _ = model_server([], models=models, capabilities={"plain": NO_TOOLS})
+    monkeypatch.setattr(OllamaProvider, "default_url", url)
+    monkeypatch.setattr(LMStudioProvider, "default_url", "http://127.0.0.1:1/v1")
+
+    main(["doctor"])
+
+    out = capsys.readouterr().out
+    assert "1 model(s) to use: qwen" in out
+    assert "no tool support: plain" in out
 
 
 def test_approver():
