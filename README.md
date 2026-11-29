@@ -1,116 +1,103 @@
-<div align="center">
+<p align="center">
+  <img src="assets/icon.svg" width="160" alt="Unity Local MCP icon: a scowling cube on an armour plate">
+</p>
 
-<img src="assets/banner.svg" alt="Unity Local MCP: your own AI models, working inside the Unity Editor" width="100%">
+<h1 align="center">Unity Local MCP</h1>
 
-<br>
+<p align="center"><b>Let your local AI build.</b></p>
 
-[![Stars](https://img.shields.io/github/stars/isaiahagi/unity-local-mcp?style=for-the-badge&logo=github&color=f5c518)](https://github.com/isaiahagi/unity-local-mcp/stargazers)
-[![Forks](https://img.shields.io/github/forks/isaiahagi/unity-local-mcp?style=for-the-badge&logo=github&color=2dd4bf)](https://github.com/isaiahagi/unity-local-mcp/forks)
-[![Issues](https://img.shields.io/github/issues/isaiahagi/unity-local-mcp?style=for-the-badge&logo=github&color=8b5cf6)](https://github.com/isaiahagi/unity-local-mcp/issues)
-[![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6?style=for-the-badge)](LICENSE)
+<p align="center">
+  Your model, your machine, your Unity Editor.<br>
+  No cloud service, API key or per-token bill.
+</p>
 
-[![CI](https://github.com/isaiahagi/unity-local-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/isaiahagi/unity-local-mcp/actions/workflows/ci.yml)
-![Unity 6](https://img.shields.io/badge/Unity-6-000000?style=flat-square&logo=unity&logoColor=white)
-![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
-![Ollama](https://img.shields.io/badge/Ollama-supported-111111?style=flat-square&logo=ollama&logoColor=white)
-![LM Studio](https://img.shields.io/badge/LM%20Studio-supported-4F46E5?style=flat-square&logo=lmstudio&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-server-0F766E?style=flat-square&logo=modelcontextprotocol&logoColor=white)
+<p align="center">
+  <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="#tools">Tools</a> &nbsp;·&nbsp;
+  <a href="#tested">Tested</a> &nbsp;·&nbsp;
+  <a href="#privacy-and-safety">Safety</a> &nbsp;·&nbsp;
+  <a href="#limitations">Limitations</a>
+</p>
 
-**Connect the AI models running on your own computer to the Unity Editor.**<br>
-No cloud model, no API key, no per-token bill.
+<p align="center">
+  <a href="https://github.com/isaiahagi/unity-local-mcp/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/isaiahagi/unity-local-mcp/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2b2f36" alt="CI status"></a>
+  <a href="https://github.com/isaiahagi/unity-local-mcp/stargazers"><img src="https://img.shields.io/github/stars/isaiahagi/unity-local-mcp?style=flat-square&logo=github&labelColor=2b2f36&color=0d7f73" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/isaiahagi/unity-local-mcp?style=flat-square&labelColor=2b2f36&color=0d7f73" alt="MIT license"></a>
+</p>
 
-[Quick start](#-quick-start) · [Tools](#-tools) · [Modest PCs](#-running-on-a-modest-pc) · [Security](#-security) · [Troubleshooting](#-troubleshooting)
+Unity Local MCP is an [MCP](https://modelcontextprotocol.io) server that puts models from [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) to work inside the Unity Editor. They read the scene, build and change objects, write C# and check what Unity says about it.
 
-</div>
+## Why
 
----
+A small local model has little room for error. A long tool list eats its context, one malformed argument stalls it, and Ollama cannot host MCP tools by itself.
 
-## ✨ Features
+Unity Local MCP is built around those limits:
 
-| | Feature | What you get |
-|:-:|---|---|
-| 🧠 | **Built for local models** | 18 tools with flat schemas, short replies, forgiving arguments and errors that say what to do next |
-| 🔌 | **Ollama and LM Studio** | LM Studio connects over MCP. For Ollama, a built-in terminal chat does the MCP part |
-| 🎮 | **Real editor control** | Create, move, color and inspect objects, components, properties and prefabs |
-| 📝 | **Scripts with feedback** | The model writes C#, waits for the compile and reads the errors |
-| ↩️ | **Easy undo** | Each scene edit is a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
-| ✋ | **You stay in charge** | The chat asks before every change. Read-only mode is one checkbox in Unity |
-| 🔒 | **Stays on your machine** | The editor listens only on `127.0.0.1` and requires a random token |
+- **Compact tools.** 18 of them, with short schemas, in four groups. Offer only the groups you need.
+- **Forgiving input.** `[0, 1, 0]` is accepted where `"0,1,0"` is expected, and mistakes come back as errors that say what to fix.
+- **A host for Ollama.** The built-in terminal chat connects your model to the tools, streams its replies and asks before every change.
+- **Answers from Unity.** After writing a script, the model reads the console, which waits for compiling to finish.
+- **One undo per edit.** Each scene change is a single <kbd>Ctrl</kbd>+<kbd>Z</kbd>, and one that fails halfway is rolled back.
+- **Closed to the network.** The editor listens only on `127.0.0.1` and requires a token.
 
-> [!NOTE]
-> This is an early release (0.1). The whole chain has been tested on Windows with Unity 6000.6.8f1 and Ollama. CI runs the Python tests on Windows, macOS and Linux, but LM Studio and the Unity package on macOS or Linux have not been tested yet, so [reports are welcome](https://github.com/isaiahagi/unity-local-mcp/issues).
+> **What it is, honestly:** a small model is not a Unity expert. It does best with one concrete step at a time and exact object names. It reads names, components and values, not pixels, so it cannot see your scene. Without a graphics card, expect to wait.
 
-## 🧩 How it works
+## What a session looks like
 
-```mermaid
-flowchart LR
-    M["🧠 Your model<br/>Ollama or LM Studio"] <--> H["MCP host<br/>LM Studio, or the built-in chat"]
-    H <-- "MCP" --> S["unity-local-mcp<br/>Python server"]
-    S <-- "127.0.0.1" --> U["🎮 Unity Editor<br/>bridge package"]
+A real run with `qwen3:4b-instruct` on a PC with no dedicated graphics card:
+
+```text
+> Create a red cube named Player at position 0,1,0,
+  then save it as a prefab at Assets/Prefabs/Player.prefab.
+
+  .. waiting for the model
+  .. replied in 41s
+  -> create_object name=Player shape=cube position=0,1,0 color=red
+     ok: {"created":"Player","position":"0,1,0", ...}
+  .. waiting for the model
+  .. replied in 6s
+  -> create_prefab target=Player path=Assets/Prefabs/Player.prefab
+     ok: {"prefab":"Assets/Prefabs/Player.prefab","linked":"Player"}
+  .. waiting for the model
+A red cube named "Player" has been created at position (0,1,0)
+and saved as a prefab at Assets/Prefabs/Player.prefab.
+  .. replied in 5s
 ```
 
-The repository holds both halves: the Unity package in [`unity-package/`](unity-package) and the Python server in [`src/`](src/unity_local_mcp).
+That took 55 seconds, including loading the model. The run used `--num-ctx 4096`, `--prompt` and `--yes`. Without `--yes`, the chat stops before each change and asks:
 
-## 🚀 Quick start
+```text
+     Allow create_object? [y]es / [N]o / [a]lways for this tool:
+```
 
-### What you need
+## Install
 
-- **Unity 6**
-- **[uv](https://docs.astral.sh/uv/getting-started/installation/)** and **Git** (uv fetches Python for you)
-- **[Ollama](https://ollama.com)** or **[LM Studio](https://lmstudio.ai)** 0.3.17 or newer
-- A model that supports **tool calling**
+You need Unity 6, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, and either Ollama or LM Studio 0.3.17 or newer. The model must support tool calling.
 
-### 1. Add the package to Unity
+### 1. Unity package
 
-In Unity, open **Window → Package Manager → ＋ → Install package from git URL** and paste:
+In Unity, open **Window → Package Manager**, select **+ → Install package from git URL** and paste:
 
 ```text
 https://github.com/isaiahagi/unity-local-mcp.git?path=/unity-package
 ```
 
-Then open **Window → Unity Local MCP**. It should say `Running on 127.0.0.1:8737` (the port moves up if that one is taken).
+Then open **Window → Unity Local MCP**. It should read `Running on 127.0.0.1:8737`, or the next free port.
 
-### 2. Connect your model
+### 2. Your model
 
-<details open>
-<summary><b>🦙 Ollama</b></summary>
-
-<br>
-
-Ollama runs models but does not connect to MCP servers by itself, so this project includes a chat that does.
+**Ollama**
 
 ```bash
 ollama pull qwen3:4b-instruct
 uvx --from git+https://github.com/isaiahagi/unity-local-mcp unity-local-mcp chat --model qwen3:4b-instruct
 ```
 
-A session looks like this:
+Leave out `--model` to pick from a list. `/reset` starts a new conversation and `/exit` quits.
 
-```text
-you> Create a red cube named Player at position 0,1,0 and then add a Rigidbody to it.
-  .. waiting for the model
-  .. replied in 24s
-  -> create_object name=Player shape=cube position=0,1,0 color=red
-     Allow create_object? [y]es / [N]o / [a]lways for this tool: y
-     ok: {"created":"Player","position":"0,1,0", ...}
-  .. waiting for the model
-  .. replied in 6s
-  -> add_component target=Player component=Rigidbody
-     Allow add_component? [y]es / [N]o / [a]lways for this tool: y
-     ok: {"added":"Rigidbody","to":"Player"}
-```
+**LM Studio**
 
-Leave out `--model` to pick from your installed models that can call tools. Type `/reset` to clear the conversation and `/exit` to quit.
-
-</details>
-
-<details>
-<summary><b>🖥️ LM Studio</b></summary>
-
-<br>
-
-1. In LM Studio, open the **Program** tab in the right sidebar, then **Install → Edit mcp.json**.
-2. Add the `unity` server (the Unity window has a button that copies this):
+Open the **Program** tab, select **Install → Edit mcp.json** and add the `unity` server. The Unity window has a button that copies this for you.
 
 ```json
 {
@@ -123,117 +110,156 @@ Leave out `--model` to pick from your installed models that can call tools. Type
 }
 ```
 
-3. Load a tool-capable model, enable the `unity` server and ask it to change your scene.
-
-If you prefer the terminal, start LM Studio's local server and use the built-in chat instead:
+Load a model with tool calling and enable the server. To use the terminal chat instead, start LM Studio's local server and run:
 
 ```bash
 uvx --from git+https://github.com/isaiahagi/unity-local-mcp unity-local-mcp chat --provider lmstudio
 ```
 
-</details>
-
-### 3. Check the connection
+### 3. Check it
 
 ```bash
 uvx --from git+https://github.com/isaiahagi/unity-local-mcp unity-local-mcp doctor
 ```
 
-It reports whether Unity, Ollama and LM Studio can be reached.
+`doctor` reports whether Unity, Ollama and LM Studio are reachable, and which Ollama models support tools.
 
-## 🧰 Tools
+Then just ask:
+
+> What objects are in the scene?
+
+> Create a blue sphere named Ball above the floor and give it a Rigidbody.
+
+> Write a script that spins an object, then attach it to Ball.
+
+### Updating
+
+Keep both pieces on the same version. Add the git URL in Package Manager again, then refresh the server:
+
+```bash
+uvx --refresh --from git+https://github.com/isaiahagi/unity-local-mcp unity-local-mcp --version
+```
+
+## Tools
 
 | Toolset | Tool | What it does |
-|---|---|---|
-| `inspect` | `get_editor_state` | Unity version, scene, play mode, compile status, selection |
-| | `get_hierarchy` | Tree of GameObjects with their components |
-| | `find_objects` | Search by name, component or tag |
-| | `get_object` | Transform, components and property values |
-| `edit` | `create_object` | Empty, primitive, camera, light or prefab, with transform and color |
-| | `update_object` | Rename, move, rotate, scale, reparent, enable or tag |
-| | `delete_object` | Delete an object and its children |
-| | `add_component` | Add a built-in component or your own script |
-| | `remove_component` | Remove a component |
-| | `set_property` | Set a serialized property, including object and asset references |
-| | `set_color` | Color an object, sprite or light |
-| | `create_prefab` | Save a scene object as a prefab and link it |
-| `scripts` | `list_assets` | Search project files |
-| | `read_script` | Read a text file |
-| | `write_script` | Create or replace a C# file under `Assets/` |
-| `editor` | `get_console_logs` | Console messages and compile errors |
-| | `set_play_mode` | Play, stop, pause |
-| | `save_scene` | Save the scene |
+| --- | --- | --- |
+| `inspect` | `get_editor_state()` | Unity version, scene, play mode, compile status and selection |
+| | `get_hierarchy(parent?, depth?)` | Tree of GameObjects and their components |
+| | `find_objects(name?, component?, tag?)` | Searches the scene |
+| | `get_object(target, component?)` | Transform and components, or one component's values |
+| `edit` | `create_object(name, shape?, position?, ...)` | Empty, primitive, camera, light or prefab instance |
+| | `update_object(target, ...)` | Renames, moves, rotates, scales, reparents, enables or tags |
+| | `delete_object(target)` | Deletes an object and its children |
+| | `add_component(target, component)` | Adds a built-in component or one of your scripts |
+| | `remove_component(target, component)` | Removes a component |
+| | `set_property(target, component, property, value)` | Sets a serialized value or reference |
+| | `set_color(target, color)` | Colors an object, sprite or light |
+| | `create_prefab(target, path, overwrite?)` | Saves a scene object as a linked prefab |
+| `scripts` | `list_assets(query?, type?, folder?)` | Searches project files |
+| | `read_script(path, start_line?, max_lines?)` | Reads a text file |
+| | `write_script(path, contents, overwrite?)` | Creates or replaces a C# file under `Assets/` |
+| `editor` | `get_console_logs(level?, limit?)` | Console messages and compile errors |
+| | `set_play_mode(action)` | Plays, stops, pauses and resumes |
+| | `save_scene(path?)` | Saves the scene |
 
-Objects are addressed by path, such as `Enemies/Orc[1]`, which small models handle better than numeric IDs.
+Objects are addressed by hierarchy path, such as `Enemies/Orc[1]`, which small models handle better than numeric IDs.
 
-## 🐢 Running on a modest PC
+## Settings
 
-You don't need a GPU, but you do need some patience. These are single measurements from an 8-core desktop CPU with 16 GB of RAM and **no dedicated graphics card**, with Unity open, running `qwen3:4b-instruct` (about 3 GB in memory) at `--num-ctx 4096`:
-
-| Request | Time |
-|---|---|
-| First reply with every tool enabled (17 at the time), including loading the model | **55 s** (40 s of it reading the prompt, mostly tool definitions) |
-| "Create a red cube named Player and add a Rigidbody", model already loaded | **38 s** |
-| "Which objects are in the scene?" with read-only tools, including loading the model | **22 s** |
-
-To make it faster:
-
-- **Use a small instruct model.** Thinking models write a lot of text before they act. Choose an instruct variant, or try `--no-think`.
-- **Offer fewer tools.** `--toolsets inspect,edit` shrinks the first prompt from about 1,860 to 1,370 tokens.
-- **Use a smaller context** with `--num-ctx 4096`. The chat trims old results to fit.
-- **Keep the model loaded.** Ollama unloads idle models. Set the `OLLAMA_KEEP_ALIVE` environment variable (for example `30m`) before starting Ollama.
-- **Ask for one thing at a time**, naming the objects you mean.
-- **Watch it work.** Replies appear as they are generated.
-- **Allow more time** with `--timeout 1200` if the first words take longer than ten minutes.
-
-## ⚙️ Options
-
-| Option | Applies to | Meaning |
-|---|---|---|
-| `--toolsets inspect,edit,scripts,editor` | `serve`, `chat` | Expose only these groups |
-| `--read-only` | `serve`, `chat` | Expose only tools that change nothing |
+| Option | Commands | Purpose |
+| --- | --- | --- |
+| `--toolsets inspect,edit,scripts,editor` | `serve`, `chat` | Offer only these groups of tools |
+| `--read-only` | `serve`, `chat` | Offer only tools that change nothing |
 | `--project NAME` | `serve`, `chat`, `doctor` | Choose an editor when several are open |
-| `--provider ollama\|lmstudio` | `chat` | Model server (default `ollama`) |
+| `--provider ollama\|lmstudio` | `chat` | Model server, `ollama` by default |
 | `--model NAME` | `chat` | Model to use |
-| `--url URL` | `chat` | Model server on another address |
+| `--url URL` | `chat` | Model server at another address |
 | `--api-key TOKEN` | `chat` | LM Studio API token, or set `LM_API_TOKEN` |
-| `--num-ctx N` | `chat` | Context length (default 8192). For LM Studio, match the app's setting |
-| `--think` / `--no-think` | `chat` | Ollama thinking mode |
-| `--max-steps N` | `chat` | Model steps allowed per request (default 12) |
-| `--timeout SECONDS` | `chat` | Longest silence from the model server (default 600) |
-| `--no-stream` | `chat` | Wait for whole replies instead of showing text as it arrives |
+| `--num-ctx N` | `chat` | Context length, 8192 by default. For LM Studio, match the app's setting |
+| `--think` / `--no-think` | `chat` | Turn Ollama's thinking mode on or off |
+| `--max-steps N` | `chat` | Model steps allowed per request, 12 by default |
+| `--timeout SECONDS` | `chat` | Longest silence allowed from the model server, 600 by default |
+| `--no-stream` | `chat` | Show each reply only once it is complete |
 | `--prompt TEXT` | `chat` | Run one request and exit |
 | `--yes` | `chat` | Approve every change without asking |
 
 The server also reads `UNITY_MCP_TOOLSETS`, `UNITY_MCP_READ_ONLY` and `UNITY_MCP_PROJECT`. In LM Studio, add options to `args`, for example `"--toolsets", "inspect,edit"`.
 
-## 🔒 Security
+## How it fits together
+
+```text
+you             type a request
+                  │
+host            LM Studio, or the built-in chat  ◄──►  your model (Ollama or LM Studio)
+                  │  MCP
+server          unity-local-mcp (Python): compact tools, forgiving arguments
+                  │  127.0.0.1, with a token
+Unity Editor    bridge package: runs each command on the editor's main thread
+```
+
+## Tested
+
+Windows 11, Ryzen 7 5700G, 16 GB RAM, no dedicated graphics card (November 2026).
+
+| What | Result |
+| --- | --- |
+| Automated tests | 70, run in CI on Windows, macOS and Linux with Python 3.10 and 3.13 |
+| Live checks in Unity | 144 of 144 passed, headless Unity 6000.6.8f1 |
+| Red cube, saved as a prefab | **55 s**, including loading the model |
+| Red cube with a Rigidbody | **38 s**, model already loaded |
+| List the scene's objects, read-only tools | **22 s**, including loading the model |
+| First prompt | About 1,860 tokens with all tools, 1,370 with `--toolsets inspect,edit` |
+
+Timings use `qwen3:4b-instruct` with `--num-ctx 4096` and Unity running. Each is a single run, so read them as a smoke test rather than a benchmark. The last two timings were taken before `create_prefab` was added.
+
+**For faster replies:**
+
+- Choose a small instruct model. Thinking models write a lot before they act, so you can also try `--no-think`.
+- Offer fewer tools with `--toolsets inspect,edit`.
+- Use `--num-ctx 4096`. The chat trims older results to fit.
+- Set `OLLAMA_KEEP_ALIVE` (for example `30m`) before starting Ollama, so the model stays loaded.
+- Use `--timeout 1200` if the first words take more than ten minutes.
+
+## Privacy and safety
 
 > [!WARNING]
-> A script that a model writes runs with your user account's permissions once Unity compiles it. Read it before you approve it, and keep your project under version control.
+> Once Unity compiles a script written by a model, it runs with your user account's permissions. Review scripts before approving them, and keep your project under version control.
 
-- The editor accepts connections from `127.0.0.1` only. Every request needs a random token, stored in `~/.unity-local-mcp/instances/` while Unity is open. Programs running as your user can read it.
-- Models can write only `.cs` scripts and `.prefab` files, under `Assets/`. A replaced file is first copied to `Library/UnityLocalMcp/Backups/`. Reading is limited to text files under `Assets/` and `Packages/`.
-- **Window → Unity Local MCP** has switches for **Read-only** and **Allow writing scripts**. Unity enforces them whatever the client asks.
-- The built-in chat asks before each change unless you pass `--yes` or answer *always*. In LM Studio, tool permissions are controlled by LM Studio.
-- Undo covers scene edits. It does not cover files or prefab links: new scripts, prefabs and the color materials in `Assets/UnityLocalMcp/Materials/` stay in your project.
+- **Your data.** With a local model, prompts, scene data and code stay on your machine. If you point `--url` at another server or choose a cloud-hosted model, they go there. This project collects no telemetry.
+- **Local connections only.** Every request to the editor needs a random token. It is stored in `~/.unity-local-mcp/instances/` while Unity is open, where programs running as your user can read it.
+- **Limited file access.** Scripts, prefabs, scenes and color materials are written only inside `Assets/`. Reading is limited to text files under `Assets/` and `Packages/`. A replaced script or prefab is first copied to `Library/UnityLocalMcp/Backups/`.
+- **Enforced in Unity.** **Window → Unity Local MCP** has **Read-only** and **Allow writing scripts** switches that apply to every client.
+- **Approval first.** The built-in chat asks before each change unless you pass `--yes` or answer *always*. LM Studio manages its own tool permissions.
+- **Untrusted text.** Object names, files and console messages reach the model as text, so a project you did not write can try to steer it. Keep approvals on.
 
-## 🩺 Troubleshooting
+## Limitations
 
-| Problem | Try this |
-|---|---|
-| `No running Unity Editor found` | Open the project and check **Window → Unity Local MCP** says *Running*. Then run `doctor` |
-| `Unity is busy` or `not answering` | Close any open Unity dialog, and wait for imports or compiling to finish |
-| The Unity window is missing | Fix compile errors in the Console, and check the package appears in Package Manager |
+- LM Studio has not been tested yet, and neither has the Unity package on macOS or Linux.
+- Unity 6000.6.8f1 is the only editor version tested.
+- The model cannot see the scene. There are no screenshots yet.
+- There is no material editing beyond colors.
+- Undo covers scene edits. New scripts, prefabs, prefab links and the color materials in `Assets/UnityLocalMcp/Materials/` stay in your project.
+- As with manual edits, changes made in Play mode are lost when it stops.
+- Small models sometimes describe steps without carrying them out.
+
+Next up: testing LM Studio, macOS and Linux, scene screenshots for vision models, material editing and a PyPI release.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| `No running Unity Editor found` | Open your project, check that **Window → Unity Local MCP** shows *Running*, then run `doctor` |
+| `Unity is busy` or `not answering` | Close any open Unity dialog and wait for imports or compiling to finish |
+| `Unknown command` | [Update](#updating) the Unity package and the server to the same version |
+| The Unity window is missing | Fix compile errors in the Console and check that the package appears in Package Manager |
 | `Cannot reach Ollama` | Start the Ollama app or run `ollama serve` |
-| `cannot call tools` | Pick another model. `doctor` lists which of your Ollama models can |
-| The model describes steps but changes nothing | Name the objects you mean, or try a larger model |
-| The model forgets what you asked | Raise `--num-ctx`, or `/reset` between tasks |
+| `cannot call tools` | Choose another model. `doctor` lists the Ollama models that support tools |
+| The model changes nothing | Name the objects you mean, or try a larger model |
+| The model forgets your request | Raise `--num-ctx`, or use `/reset` between tasks |
 | LM Studio cannot start the server | Replace `uvx` with its full path (`where uvx` on Windows, `which uvx` elsewhere) |
 
-Changes made while Unity is in Play mode are lost when it stops, as with manual edits.
-
-## 🧪 Development
+## Development
 
 ```bash
 git clone https://github.com/isaiahagi/unity-local-mcp.git
@@ -242,31 +268,24 @@ uv sync
 uv run pytest
 ```
 
-The tests use stand-ins for Unity and the model servers, so neither needs to be running.
+The tests use stand-ins for Unity and the model servers, so neither needs to be running. CI cannot compile the C# without a Unity license, so check package changes in the editor.
 
-To work on the Unity package, use **Package Manager → ＋ → Install package from disk** and pick `unity-package/package.json`. To point LM Studio at your clone, use `"command": "uv"` with `"args": ["--directory", "/path/to/unity-local-mcp", "run", "unity-local-mcp"]`.
+To work on the Unity package, use **Package Manager → + → Install package from disk** and select `unity-package/package.json`. To point LM Studio at your clone, set `"command": "uv"` and `"args": ["--directory", "/path/to/unity-local-mcp", "run", "unity-local-mcp"]`.
 
-## 🗺️ Roadmap
+```text
+src/unity_local_mcp/    the MCP server, the terminal chat and the command line
+unity-package/          the editor bridge, written in C#
+tests/                  Python tests, with a stand-in for Unity
+```
 
-- [ ] Test LM Studio, and the Unity package on macOS and Linux
-- [ ] Scene screenshots for vision models
-- [ ] Edit materials
-- [ ] Publish to PyPI
+## Contributing
 
-## 🤝 Contributing
+Bug reports, ideas and pull requests are welcome. With a bug report, include your Unity version, your model and the output of `doctor`. If the project is useful to you, a star helps others find it.
 
-Issues and pull requests are welcome. For a bug, include your Unity version, model, and the output of `doctor`.
-
-## ⭐ Star history
-
-If this saves you time, a star helps other people find it.
-
-<a href="https://www.star-history.com/#isaiahagi/unity-local-mcp&type=date">
-  <img src="https://api.star-history.com/chart?repos=isaiahagi/unity-local-mcp&type=date&legend=top-left" alt="Star history chart" width="640">
-</a>
-
-## 📄 License
+## License
 
 [MIT](LICENSE)
 
-<sub>Not affiliated with or endorsed by Unity Technologies, Ollama or LM Studio. Product names belong to their owners.</sub>
+<br>
+
+<p align="center"><sub>Not affiliated with or endorsed by Unity Technologies, Ollama or LM Studio. Product names belong to their owners.</sub></p>
