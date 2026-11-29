@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Unity Local MCP</title>
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2f36"/>
+      <stop offset="1" stop-color="#0c0d10"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ef0d4"/>
+      <stop offset="1" stop-color="#0b7a6f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Armour plate: chamfered block with a teal rim -->
+  <path d="M104 8 H408 L504 104 V408 L408 504 H104 L8 408 V104 Z" fill="url(#rim)"/>
+  <path d="M114 32 H398 L480 114 V398 L398 480 H114 L32 398 V114 Z" fill="url(#plate)"/>
+
+  <!-- Rivets -->
+  <g fill="#8d95a3" stroke="#050506" stroke-width="5">
+    <circle cx="112" cy="74" r="13"/>
+    <circle cx="400" cy="74" r="13"/>
+    <circle cx="112" cy="438" r="13"/>
+    <circle cx="400" cy="438" r="13"/>
+  </g>
+
+  <!-- The cube: top, left and right faces -->
+  <g stroke="#050506" stroke-width="16" stroke-linejoin="bevel">
+    <path d="M256 70 L424 164 L256 258 L88 164 Z" fill="#6ff7e0"/>
+    <path d="M88 164 L256 258 V452 L88 358 Z" fill="#17b3a0"/>
+    <path d="M424 164 L256 258 V452 L424 358 Z" fill="#0d7f73"/>
+  </g>
+
+  <!-- Eyes -->
+  <g fill="#f6f2e9" stroke="#050506" stroke-width="12" stroke-linejoin="miter">
+    <path d="M122 240 L230 300 V340 L190 350 L130 304 Z"/>
+    <path d="M390 240 L282 300 V340 L322 350 L382 304 Z"/>
+  </g>
+  <g fill="#0a0a0c">
+    <path d="M184 278 L218 297 V338 L184 322 Z"/>
+    <path d="M328 278 L294 297 V338 L328 322 Z"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="196" cy="296" r="7"/>
+    <circle cx="316" cy="296" r="7"/>
+  </g>
+
+  <!-- Heavy brows, meeting in a scowl -->
+  <g fill="#0a0a0c" stroke="#0a0a0c" stroke-width="8" stroke-linejoin="miter">
+    <path d="M104 202 L246 281 V317 L104 238 Z"/>
+    <path d="M408 202 L266 281 V317 L408 238 Z"/>
+  </g>
+
+  <!-- Gritted teeth -->
+  <g fill="#f6f2e9" stroke="#050506" stroke-width="10" stroke-linejoin="miter">
+    <path d="M180 362 L256 404 L332 362 V384 L256 426 L180 384 Z"/>
+    <path d="M205 376 V398 M230 390 V412 M256 404 V426 M282 390 V412 M307 376 V398" fill="none" stroke-width="8"/>
+  </g>
+</svg>
