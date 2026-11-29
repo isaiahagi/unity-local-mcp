@@ -13,24 +13,49 @@ namespace UnityLocalMcp
     static class SerializedValues
     {
         const int PropertyLimit = 60;
+        const int ListLimit = 10;
+
+        // Lighting settings every renderer carries. A model rarely wants them, and they
+        // crowd out what it does want. set_property still reaches them by name.
+        static readonly string[] RendererLighting =
+        {
+            "m_RayTrac", "m_RayTraceProcedural", "m_SmallMeshCulling", "m_ForceMeshLod", "m_MeshLodSelectionBias",
+            "m_LightProbe", "m_ReflectionProbeUsage", "m_ProbeAnchor", "m_ScaleInLightmap", "m_ReceiveGI",
+            "m_PreserveUVs", "m_IgnoreNormalsForChartDetection", "m_ImportantGI", "m_StitchLightmapSeams",
+            "m_MinimumChartSize", "m_AutoUVMax", "m_LightmapParameters",
+        };
 
         public static JObject ReadAll(Component component)
         {
             var result = new JObject();
+            var groups = new List<string>();
+            var lighting = 0;
             using (var serialized = new SerializedObject(component))
             {
                 foreach (var property in TopLevel(serialized))
                 {
-                    if (result.Count >= PropertyLimit)
+                    if (component is Renderer && RendererLighting.Any(prefix => property.name.StartsWith(prefix)))
+                    {
+                        lighting++;
+                    }
+                    else if (property.propertyType == SerializedPropertyType.Generic && !property.isArray)
+                    {
+                        groups.Add(property.name);
+                    }
+                    else if (result.Count < PropertyLimit)
+                    {
+                        result[property.name] = Describe(property);
+                    }
+                    else
                     {
                         result["(more)"] = "Further properties are not shown.";
-                        break;
                     }
-
-                    result[property.name] = Describe(property);
                 }
             }
 
+            // One line for all groups: a particle system has more than twenty.
+            if (groups.Count > 0) result["(groups, set a field as group.field)"] = string.Join(", ", groups);
+            if (lighting > 0) result["(not shown)"] = $"{lighting} lighting settings, settable by name";
             return result;
         }
 
@@ -115,9 +140,24 @@ namespace UnityLocalMcp
                 case SerializedPropertyType.ObjectReference: return DescribeReference(property.objectReferenceValue);
                 default:
                     return property.isArray
-                        ? $"(list of {property.arraySize})"
+                        ? DescribeList(property)
                         : $"(group; set a field with '{property.name}.fieldName')";
             }
+        }
+
+        /// <summary>Lists of objects, such as materials, are named. Other lists only report their size.</summary>
+        static JToken DescribeList(SerializedProperty property)
+        {
+            if (!property.arrayElementType.StartsWith("PPtr")) return $"(list of {property.arraySize})";
+
+            var items = new JArray();
+            for (var i = 0; i < Math.Min(property.arraySize, ListLimit); i++)
+            {
+                items.Add(DescribeReference(property.GetArrayElementAtIndex(i).objectReferenceValue));
+            }
+
+            if (property.arraySize > ListLimit) items.Add($"(+{property.arraySize - ListLimit} more)");
+            return items;
         }
 
         static string Shorten(string value) =>
