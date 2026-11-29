@@ -297,6 +297,15 @@ def create_server(
         """Change the color of an object, sprite or light."""
         return write("set_color", target=target, color=color)
 
+    @tool("edit", writes=True, destructive=True)
+    def create_prefab(
+        target: str,
+        path: Annotated[str, Field(description="e.g. Assets/Prefabs/Enemy.prefab")],
+        overwrite: bool = False,
+    ) -> str:
+        """Save a scene object as a prefab file and link the object to it."""
+        return write("create_prefab", target=target, path=path, overwrite=overwrite)
+
     # -- scripts -------------------------------------------------------------
 
     @tool("scripts")

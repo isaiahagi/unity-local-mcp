@@ -29,7 +29,7 @@ No cloud model, no API key, no per-token bill.
 
 | | Feature | What you get |
 |:-:|---|---|
-| 🧠 | **Built for local models** | 17 tools with flat schemas, short replies, forgiving arguments and errors that say what to do next |
+| 🧠 | **Built for local models** | 18 tools with flat schemas, short replies, forgiving arguments and errors that say what to do next |
 | 🔌 | **Ollama and LM Studio** | LM Studio connects over MCP. For Ollama, a built-in terminal chat does the MCP part |
 | 🎮 | **Real editor control** | Create, move, color and inspect objects, components, properties and prefabs |
 | 📝 | **Scripts with feedback** | The model writes C#, waits for the compile and reads the errors |
@@ -156,6 +156,7 @@ It reports whether Unity, Ollama and LM Studio can be reached.
 | | `remove_component` | Remove a component |
 | | `set_property` | Set a serialized property, including object and asset references |
 | | `set_color` | Color an object, sprite or light |
+| | `create_prefab` | Save a scene object as a prefab and link it |
 | `scripts` | `list_assets` | Search project files |
 | | `read_script` | Read a text file |
 | | `write_script` | Create or replace a C# file under `Assets/` |
@@ -171,14 +172,14 @@ You don't need a GPU, but you do need some patience. These are single measuremen
 
 | Request | Time |
 |---|---|
-| First reply with all 17 tools, including loading the model | **55 s** (40 s of it reading the prompt, mostly tool definitions) |
+| First reply with every tool enabled (17 at the time), including loading the model | **55 s** (40 s of it reading the prompt, mostly tool definitions) |
 | "Create a red cube named Player and add a Rigidbody", model already loaded | **38 s** |
 | "Which objects are in the scene?" with read-only tools, including loading the model | **22 s** |
 
 To make it faster:
 
 - **Use a small instruct model.** Thinking models write a lot of text before they act. Choose an instruct variant, or try `--no-think`.
-- **Offer fewer tools.** `--toolsets inspect,edit` shrinks the first prompt from about 1,760 to 1,270 tokens.
+- **Offer fewer tools.** `--toolsets inspect,edit` shrinks the first prompt from about 1,860 to 1,370 tokens.
 - **Use a smaller context** with `--num-ctx 4096`. The chat trims old results to fit.
 - **Keep the model loaded.** Ollama unloads idle models. Set the `OLLAMA_KEEP_ALIVE` environment variable (for example `30m`) before starting Ollama.
 - **Ask for one thing at a time**, naming the objects you mean.
@@ -212,10 +213,10 @@ The server also reads `UNITY_MCP_TOOLSETS`, `UNITY_MCP_READ_ONLY` and `UNITY_MCP
 > A script that a model writes runs with your user account's permissions once Unity compiles it. Read it before you approve it, and keep your project under version control.
 
 - The editor accepts connections from `127.0.0.1` only. Every request needs a random token, stored in `~/.unity-local-mcp/instances/` while Unity is open. Programs running as your user can read it.
-- Writing is limited to `.cs` files under `Assets/`. A replaced file is first copied to `Library/UnityLocalMcp/Backups/`. Reading is limited to text files under `Assets/` and `Packages/`.
+- Models can write only `.cs` scripts and `.prefab` files, under `Assets/`. A replaced file is first copied to `Library/UnityLocalMcp/Backups/`. Reading is limited to text files under `Assets/` and `Packages/`.
 - **Window → Unity Local MCP** has switches for **Read-only** and **Allow writing scripts**. Unity enforces them whatever the client asks.
 - The built-in chat asks before each change unless you pass `--yes` or answer *always*. In LM Studio, tool permissions are controlled by LM Studio.
-- Undo covers scene edits. It does not remove files: new scripts, and the color materials created in `Assets/UnityLocalMcp/Materials/`, stay in your project.
+- Undo covers scene edits. It does not cover files or prefab links: new scripts, prefabs and the color materials in `Assets/UnityLocalMcp/Materials/` stay in your project.
 
 ## 🩺 Troubleshooting
 
@@ -249,7 +250,7 @@ To work on the Unity package, use **Package Manager → ＋ → Install package 
 
 - [ ] Test LM Studio, and the Unity package on macOS and Linux
 - [ ] Scene screenshots for vision models
-- [ ] Create prefabs and edit materials
+- [ ] Edit materials
 - [ ] Publish to PyPI
 
 ## 🤝 Contributing

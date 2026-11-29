@@ -42,6 +42,7 @@ namespace UnityLocalMcp
             { "remove_component", Write(EditCommands.RemoveComponent) },
             { "set_property", Write(EditCommands.SetProperty) },
             { "set_color", Write(EditCommands.SetColor) },
+            { "create_prefab", Write(EditCommands.CreatePrefab) },
             { "list_assets", Read(ScriptCommands.ListAssets) },
             { "read_script", Read(ScriptCommands.ReadScript) },
             { "write_script", Write(ScriptCommands.WriteScript) },
