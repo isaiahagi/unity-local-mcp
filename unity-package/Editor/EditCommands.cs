@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
@@ -379,6 +380,56 @@ namespace UnityLocalMcp
                 ["colored"] = SceneObjects.PathOf(gameObject),
                 ["applied"] = applied,
             });
+        }
+
+        public static JToken CreatePrefab(Args args)
+        {
+            var gameObject = SceneObjects.Resolve(args.Required("target"));
+            var path = ProjectPaths.Normalise(args.Required("path"));
+            if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new CommandException("A prefab path must end in .prefab, such as Assets/Prefabs/Enemy.prefab.");
+            }
+
+            var full = ProjectPaths.InAssets(path);
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && path.Equals(stage.assetPath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new CommandException("That prefab is the one open in Prefab Mode. Choose another path.");
+            }
+
+            if (PrefabUtility.IsPartOfPrefabInstance(gameObject) &&
+                !PrefabUtility.IsOutermostPrefabInstanceRoot(gameObject) &&
+                !PrefabUtility.IsAddedGameObjectOverride(gameObject))
+            {
+                throw new CommandException(
+                    "This object is inside a prefab instance. Use the instance's top object instead.");
+            }
+
+            var result = new JObject { ["prefab"] = path };
+            if (File.Exists(full))
+            {
+                if (args.OptionalBool("overwrite") != true)
+                {
+                    throw new CommandException($"'{path}' already exists. Call again with overwrite=true to replace it.");
+                }
+
+                result["previousVersion"] = ScriptCommands.Backup(full);
+            }
+
+            Materials.EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
+
+            // The automated mode never opens a dialog, which would block the editor.
+            PrefabUtility.SaveAsPrefabAssetAndConnect(
+                gameObject, path, InteractionMode.AutomatedAction, out var saved);
+            if (!saved)
+            {
+                throw new CommandException(
+                    "Unity could not save the prefab. Check get_console_logs; a missing script is a common cause.");
+            }
+
+            result["linked"] = SceneObjects.PathOf(gameObject);
+            return Finish(gameObject, result);
         }
 
         static bool IsSceneRoot(string parent) =>

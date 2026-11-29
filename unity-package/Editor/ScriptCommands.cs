@@ -122,7 +122,8 @@ namespace UnityLocalMcp
             return result;
         }
 
-        static string Backup(string full)
+        /// <summary>Copies a file aside before it is replaced and returns where it went.</summary>
+        public static string Backup(string full)
         {
             var folder = Path.Combine(ProjectInfo.Root, BackupFolder);
             Directory.CreateDirectory(folder);
