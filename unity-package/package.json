@@ -1,0 +1,17 @@
+{
+  "name": "com.isaiahagi.unity-local-mcp",
+  "version": "0.1.0",
+  "displayName": "Unity Local MCP",
+  "description": "Connect local AI models (Ollama, LM Studio) to the Unity Editor through the Model Context Protocol.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/isaiahagi/unity-local-mcp#readme",
+  "keywords": ["mcp", "ai", "ollama", "lm-studio", "editor"],
+  "author": {
+    "name": "isaiahagi",
+    "url": "https://github.com/isaiahagi"
+  },
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  }
+}
