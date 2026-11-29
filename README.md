@@ -172,14 +172,14 @@ You don't need a GPU, but you do need some patience. These are single measuremen
 
 | Request | Time |
 |---|---|
-| First reply with all 17 tools, including loading the model | **55 s** (40 s of it reading the prompt, mostly tool definitions) |
+| First reply with every tool enabled (17 at the time), including loading the model | **55 s** (40 s of it reading the prompt, mostly tool definitions) |
 | "Create a red cube named Player and add a Rigidbody", model already loaded | **38 s** |
 | "Which objects are in the scene?" with read-only tools, including loading the model | **22 s** |
 
 To make it faster:
 
 - **Use a small instruct model.** Thinking models write a lot of text before they act. Choose an instruct variant, or try `--no-think`.
-- **Offer fewer tools.** `--toolsets inspect,edit` shrinks the first prompt from about 1,760 to 1,270 tokens.
+- **Offer fewer tools.** `--toolsets inspect,edit` shrinks the first prompt from about 1,860 to 1,370 tokens.
 - **Use a smaller context** with `--num-ctx 4096`. The chat trims old results to fit.
 - **Keep the model loaded.** Ollama unloads idle models. Set the `OLLAMA_KEEP_ALIVE` environment variable (for example `30m`) before starting Ollama.
 - **Ask for one thing at a time**, naming the objects you mean.
