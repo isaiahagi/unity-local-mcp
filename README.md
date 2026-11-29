@@ -9,6 +9,7 @@
 [![Issues](https://img.shields.io/github/issues/isaiahagi/unity-local-mcp?style=for-the-badge&logo=github&color=8b5cf6)](https://github.com/isaiahagi/unity-local-mcp/issues)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6?style=for-the-badge)](LICENSE)
 
+[![CI](https://github.com/isaiahagi/unity-local-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/isaiahagi/unity-local-mcp/actions/workflows/ci.yml)
 ![Unity 6](https://img.shields.io/badge/Unity-6-000000?style=flat-square&logo=unity&logoColor=white)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Ollama](https://img.shields.io/badge/Ollama-supported-111111?style=flat-square&logo=ollama&logoColor=white)
@@ -37,7 +38,7 @@ No cloud model, no API key, no per-token bill.
 | 🔒 | **Stays on your machine** | The editor listens only on `127.0.0.1` and requires a random token |
 
 > [!NOTE]
-> This is an early release (0.1). It has been tested on Windows with Unity 6000.6.8f1 and Ollama. LM Studio, macOS and Linux have not been tested yet, so [reports are welcome](https://github.com/isaiahagi/unity-local-mcp/issues).
+> This is an early release (0.1). The whole chain has been tested on Windows with Unity 6000.6.8f1 and Ollama. CI runs the Python tests on Windows, macOS and Linux, but LM Studio and the Unity package on macOS or Linux have not been tested yet, so [reports are welcome](https://github.com/isaiahagi/unity-local-mcp/issues).
 
 ## 🧩 How it works
 
@@ -243,7 +244,7 @@ To work on the Unity package, use **Package Manager → ＋ → Install package 
 
 ## 🗺️ Roadmap
 
-- [ ] Test LM Studio, macOS and Linux
+- [ ] Test LM Studio, and the Unity package on macOS and Linux
 - [ ] Stream replies in the chat
 - [ ] Scene screenshots for vision models
 - [ ] Create prefabs and edit materials
