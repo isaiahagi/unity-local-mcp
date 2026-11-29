@@ -7,6 +7,7 @@ you), and feeds the results back.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import time
@@ -93,6 +94,52 @@ def describe(call: ToolCall) -> str:
     return f"{call.name} {arguments}".rstrip()
 
 
+class VisibleText:
+    """Shows streamed text while hiding <think> blocks, even when a tag is split between pieces."""
+
+    OPEN = "<think>"
+    CLOSE = "</think>"
+
+    def __init__(self, write: Output) -> None:
+        self.write = write
+        self.shown = False
+        self._pending = ""
+        self._thinking = False
+
+    def feed(self, piece: str) -> None:
+        self._pending += piece
+        while True:
+            tag = self.CLOSE if self._thinking else self.OPEN
+            found = self._pending.find(tag)
+            if found < 0:
+                break
+            if not self._thinking:
+                self._emit(self._pending[:found])
+            self._pending = self._pending[found + len(tag) :]
+            self._thinking = not self._thinking
+        # Hold back an ending that could be the start of the next tag.
+        held = next((n for n in range(len(tag) - 1, 0, -1) if self._pending.endswith(tag[:n])), 0)
+        ready = self._pending[: len(self._pending) - held]
+        self._pending = self._pending[len(ready) :]
+        if not self._thinking:
+            self._emit(ready)
+
+    def close(self) -> None:
+        """Show anything held back and end the line."""
+        if not self._thinking:
+            self._emit(self._pending)
+        self._pending = ""
+        if self.shown:
+            self.write("\n")
+
+    def _emit(self, text: str) -> None:
+        if not self.shown:
+            text = text.lstrip()
+        if text:
+            self.shown = True
+            self.write(text)
+
+
 class Session:
     def __init__(
         self,
@@ -102,14 +149,18 @@ class Session:
         *,
         approve: Approve,
         output: Output = print,
+        stream: Output | None = None,
         max_steps: int = 12,
         history_budget: int = 20000,
     ) -> None:
+        """output prints whole lines. stream, if given, writes reply text as it arrives."""
         self.client = client
         self.provider = provider
         self.model = model
         self.approve = approve
         self.output = output
+        self.stream = stream
+        self.answer_shown = False
         self.max_steps = max_steps
         self.history_budget = history_budget
         self.tools: list[dict[str, Any]] = []
@@ -127,22 +178,39 @@ class Session:
         self.read_only_tools = {t.name for t in listed if t.annotations and t.annotations.read_only_hint}
 
     async def ask(self, prompt: str) -> str:
-        """Run one user turn, including any tool calls, and return the final answer."""
+        """Run one user turn, including any tool calls, and return the final answer.
+
+        answer_shown tells the caller whether that answer was already streamed.
+        """
         self.messages.append({"role": "user", "content": prompt})
+        self.answer_shown = False
         for _ in range(self.max_steps):
             trim_history(self.messages, self.history_budget)
             # Without a GPU one step can take minutes, so say what is happening.
             self.output("  .. waiting for the model")
             started = time.monotonic()
-            reply = await anyio.to_thread.run_sync(
-                self.provider.chat, self.model, list(self.messages), self.tools
-            )
+            visible = VisibleText(self.stream) if self.stream else None
+            try:
+                reply = await anyio.to_thread.run_sync(
+                    functools.partial(
+                        self.provider.chat,
+                        self.model,
+                        list(self.messages),
+                        self.tools,
+                        on_text=visible.feed if visible else None,
+                    )
+                )
+            finally:
+                if visible:
+                    visible.close()
             self.output(f"  .. replied in {time.monotonic() - started:.0f}s")
             self.messages.append(reply.message)
             text = _THINK_BLOCK.sub("", reply.content).strip()
+            streamed = bool(visible and visible.shown)
             if not reply.tool_calls:
+                self.answer_shown = streamed
                 return text or "(the model returned an empty reply)"
-            if text:
+            if text and not streamed:
                 self.output(text)
             for call in reply.tool_calls:
                 result = await self._run(call)
@@ -231,6 +299,10 @@ def choose_model(provider: Provider, requested: str | None, read: Callable[[str]
         raise ProviderError("No model selected. Pass one with --model.") from None
 
 
+def _write(text: str) -> None:
+    print(text, end="", flush=True)
+
+
 async def run_chat(
     server: MCPServer,
     provider: Provider,
@@ -240,6 +312,7 @@ async def run_chat(
     auto_approve: bool = False,
     max_steps: int = 12,
     history_budget: int = 20000,
+    stream: bool = True,
 ) -> int:
     async with Client(server) as client:
         session = Session(
@@ -247,6 +320,7 @@ async def run_chat(
             provider,
             model,
             approve=Approver(auto_approve),
+            stream=_write if stream else None,
             max_steps=max_steps,
             history_budget=history_budget,
         )
@@ -254,10 +328,12 @@ async def run_chat(
 
         if prompt is not None:
             try:
-                print(await session.ask(prompt))
+                answer = await session.ask(prompt)
             except ProviderError as error:
                 print(f"error: {error}")
                 return 1
+            if not session.answer_shown:
+                print(answer)
             return 0
 
         print(f"{provider.name} / {model} with {len(session.tools)} Unity tools.")
@@ -282,6 +358,9 @@ async def run_chat(
                 print("Conversation cleared.")
                 continue
             try:
-                print(f"\n{await session.ask(line)}")
+                answer = await session.ask(line)
             except ProviderError as error:
                 print(f"error: {error}")
+                continue
+            if not session.answer_shown:
+                print(f"\n{answer}")

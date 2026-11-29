@@ -65,7 +65,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--timeout",
         type=float,
         default=600.0,
-        help="seconds to wait for each model reply; raise it on slow machines (default: 600)",
+        help="longest silence from the model server in seconds; raise it on slow machines (default: 600)",
+    )
+    chat.add_argument(
+        "--no-stream",
+        dest="stream",
+        action="store_false",
+        help="wait for whole replies instead of showing text as it is generated",
     )
     chat.add_argument("--prompt", help="run one request and exit")
     chat.add_argument("--yes", action="store_true", help="approve every change without asking")
@@ -172,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
             auto_approve=args.yes,
             max_steps=args.max_steps,
             history_budget=history_budget,
+            stream=args.stream,
         )
 
     try:

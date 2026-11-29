@@ -6,7 +6,15 @@ import anyio
 import pytest
 from mcp.client import Client
 
-from unity_local_mcp.chat import DECLINED, Approver, Session, choose_model, context_limits, trim_history
+from unity_local_mcp.chat import (
+    DECLINED,
+    Approver,
+    Session,
+    VisibleText,
+    choose_model,
+    context_limits,
+    trim_history,
+)
 from unity_local_mcp.cli import main
 from unity_local_mcp.providers import LMStudioProvider, OllamaProvider, ProviderError, ToolCall
 from unity_local_mcp.server import create_server
@@ -27,9 +35,10 @@ def model_server():
                 pass
 
             def send(self, body, status=200):
-                data = json.dumps(body).encode()
+                raw = isinstance(body, bytes)  # a scripted stream, sent as written
+                data = body if raw else json.dumps(body).encode()
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "text/event-stream" if raw else "application/json")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -190,6 +199,164 @@ def test_choose_model_asks_when_there_are_several(model_server):
     for bad in ("0", "9", "x"):
         with pytest.raises(ProviderError, match="No model selected"):
             choose_model(OllamaProvider(url), None, read=lambda prompt, answer=bad: answer)
+
+
+def ndjson(*chunks):
+    return b"".join(json.dumps(chunk).encode() + b"\n" for chunk in chunks)
+
+
+def events(*chunks, done=True):
+    body = b"".join(b"data: " + json.dumps(chunk).encode() + b"\n\n" for chunk in chunks)
+    return b": comment\n\n" + body + (b"data: [DONE]\n\n" if done else b"")
+
+
+def delta(finish=None, **fields):
+    return {"choices": [{"index": 0, "delta": fields, "finish_reason": finish}]}
+
+
+def piece(text="", **message):
+    return {"message": {"role": "assistant", "content": text, **message}, "done": False}
+
+
+def test_ollama_stream_is_joined(model_server):
+    call = {"function": {"name": "get_hierarchy", "arguments": {"depth": 2}}}
+    url, received = model_server(
+        [ndjson(piece(thinking="hm "), piece("Look"), piece("ing."), piece(tool_calls=[call]), {"done": True})]
+    )
+    heard = []
+
+    reply = OllamaProvider(url).chat("m", [], [], on_text=heard.append)
+
+    assert received[0][1]["stream"] is True
+    assert heard == ["Look", "ing."]
+    assert reply.content == "Looking."
+    assert [(c.name, c.arguments) for c in reply.tool_calls] == [("get_hierarchy", {"depth": 2})]
+    assert reply.message == {"role": "assistant", "content": "Looking.", "thinking": "hm ", "tool_calls": [call]}
+
+
+def test_ollama_stream_problems_are_reported(model_server):
+    url, _ = model_server([ndjson(piece("half")), ndjson({"error": "out of memory"})])
+
+    with pytest.raises(ProviderError, match="stopped before finishing"):
+        OllamaProvider(url).chat("m", [], [], on_text=lambda text: None)
+    with pytest.raises(ProviderError, match="out of memory"):
+        OllamaProvider(url).chat("m", [], [], on_text=lambda text: None)
+
+
+def test_lmstudio_stream_joins_fragmented_tool_calls(model_server):
+    first = {"index": 0, "id": "a", "type": "function", "function": {"name": "get_object", "arguments": ""}}
+    second = {"index": 1, "id": "b", "type": "function", "function": {"name": "get_hierarchy", "arguments": "{}"}}
+    url, received = model_server(
+        [
+            events(
+                delta(role="assistant", content="On "),
+                delta(content="it."),
+                delta(tool_calls=[first]),
+                delta(tool_calls=[{"index": 0, "function": {"arguments": '{"target":'}}]),
+                delta(tool_calls=[{"index": 0, "function": {"arguments": '"Cube"}'}}, second]),
+                delta(finish="tool_calls"),
+            )
+        ]
+    )
+    heard = []
+
+    reply = LMStudioProvider(url + "/v1").chat("m", [], [], on_text=heard.append)
+
+    assert received[0][1]["stream"] is True
+    assert "".join(heard) == "On it."
+    assert [(c.id, c.name, c.arguments) for c in reply.tool_calls] == [
+        ("a", "get_object", {"target": "Cube"}),
+        ("b", "get_hierarchy", {}),
+    ]
+    assert [c["id"] for c in reply.message["tool_calls"]] == ["a", "b"]
+
+
+def test_lmstudio_stream_without_indexes(model_server):
+    url, _ = model_server(
+        [
+            events(
+                delta(tool_calls=[{"id": "a", "function": {"name": "get_object", "arguments": '{"target":'}}]),
+                delta(tool_calls=[{"function": {"arguments": '"A"}'}}]),
+                delta(tool_calls=[{"id": "b", "function": {"name": "save_scene", "arguments": "{}"}}]),
+            )
+        ]
+    )
+
+    reply = LMStudioProvider(url + "/v1").chat("m", [], [], on_text=lambda text: None)
+
+    assert [(c.name, c.arguments) for c in reply.tool_calls] == [("get_object", {"target": "A"}), ("save_scene", {})]
+
+
+def test_lmstudio_stream_end_markers(model_server):
+    url, _ = model_server([events(delta(content="ok", finish="stop"), done=False), events(delta(content="half"), done=False)])
+    provider = LMStudioProvider(url + "/v1")
+
+    assert provider.chat("m", [], [], on_text=lambda text: None).content == "ok"
+    with pytest.raises(ProviderError, match="stopped before finishing"):
+        provider.chat("m", [], [], on_text=lambda text: None)
+
+
+@pytest.mark.parametrize("size", [1, 3, 7, 1000])
+def test_streamed_thinking_is_hidden_however_it_is_split(size):
+    text = "<think>secret < plan</think>\n\nVisible <b> text <thi"
+    written = []
+    visible = VisibleText(written.append)
+
+    for start in range(0, len(text), size):
+        visible.feed(text[start : start + size])
+    visible.close()
+
+    assert "".join(written) == "Visible <b> text <thi\n"
+
+
+def test_nothing_is_written_for_a_reply_that_is_only_thinking():
+    written = []
+    visible = VisibleText(written.append)
+    visible.feed("<think>unfinished")
+    visible.close()
+
+    assert written == []
+    assert visible.shown is False
+
+
+def test_streamed_answer_is_shown_once(model_server, unity):
+    unity(lambda command, params: "Scene: Main")
+    call = {"function": {"name": "get_hierarchy", "arguments": {}}}
+    url, _ = model_server(
+        [
+            ndjson(piece("Checking."), piece(tool_calls=[call]), {"done": True}),
+            ndjson(piece("One "), piece("scene."), {"done": True}),
+        ]
+    )
+    lines, streamed = [], []
+
+    async def inner():
+        async with Client(create_server()) as client:
+            session = Session(
+                client, OllamaProvider(url), "m", approve=lambda c: True, output=lines.append, stream=streamed.append
+            )
+            await session.load_tools()
+            return await session.ask("look"), session
+
+    answer, session = anyio.run(inner)
+
+    assert answer == "One scene."
+    assert session.answer_shown is True
+    assert "".join(streamed) == "Checking.\nOne scene.\n"
+    assert "Checking." not in lines
+
+
+@pytest.mark.parametrize("flags", [[], ["--no-stream"]])
+def test_command_line_prints_the_answer_once(model_server, capsys, flags):
+    body = piece("All done.")
+    reply = {**body, "done": True} if flags else ndjson(body, {"done": True})
+    url, received = model_server([reply])
+
+    code = main(["chat", "--model", "m", "--url", url, "--prompt", "hi", *flags])
+
+    assert code == 0
+    assert received[0][1]["stream"] is not bool(flags)
+    assert capsys.readouterr().out.count("All done.") == 1
 
 
 NO_TOOLS = {"capabilities": ["completion", "vision"]}
